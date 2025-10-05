@@ -1,0 +1,2 @@
+n,time_ns,comparisons,swaps,array_accesses
+10000,13243500,68823,0,206469

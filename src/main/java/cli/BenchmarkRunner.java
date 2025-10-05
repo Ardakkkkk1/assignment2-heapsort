@@ -1,6 +1,7 @@
 package cli;
 
 import algorithms.HeapSort;
+import algorithms.ShellSort;
 import metrics.PerformanceTracker;
 
 import java.io.File;
@@ -11,58 +12,74 @@ import java.util.Random;
 
 public class BenchmarkRunner {
     public static void main(String[] args) {
-        if (args.length < 1) {
-            System.out.println("Usage: java cli.BenchmarkRunner <input_size> [random|sorted|reverse|nearly]");
+        if (args.length < 2) {
+            System.out.println("Usage: java cli.BenchmarkRunner <algorithm> <input_size> [random|sorted|reverse|nearly]");
+            System.out.println("algorithm: heap or shell");
             return;
         }
 
         try {
-            int n = Integer.parseInt(args[0]);
-            String type = args.length > 1 ? args[1] : "random";
+            String algorithm = args[0];
+            int n = Integer.parseInt(args[1]);
+            String type = args.length > 2 ? args[2] : "random";
 
-            // Проверка валидности аргументов
+            if (!algorithm.equals("heap") && !algorithm.equals("shell")) {
+                System.out.println("Invalid algorithm: " + algorithm + ". Use heap or shell.");
+                return;
+            }
             if (!type.equals("random") && !type.equals("sorted") && !type.equals("reverse") && !type.equals("nearly")) {
                 System.out.println("Invalid type: " + type + ". Use random, sorted, reverse, or nearly.");
                 return;
             }
 
-            System.out.println("Running with n=" + n + ", type=" + type);
+            System.out.println("Running " + algorithm + " with n=" + n + ", type=" + type);
 
             int[] arr = generateArray(n, type);
 
-            HeapSort sorter = new HeapSort();
+            PerformanceTracker tracker;
             long startTime = System.nanoTime();
-            sorter.sort(arr);
+            if (algorithm.equals("heap")) {
+                HeapSort sorter = new HeapSort();
+                sorter.sort(arr);
+                tracker = sorter.getTracker();
+            } else {
+                ShellSort sorter = new ShellSort();
+                sorter.sort(arr);
+                tracker = sorter.getTracker();
+            }
             long endTime = System.nanoTime();
 
-            PerformanceTracker tracker = sorter.getTracker();
-
-            // Вывод для отладки
             System.out.println("Sorted array (first 10 elements): " + Arrays.toString(Arrays.copyOf(arr, Math.min(10, arr.length))));
             System.out.println("Time (ns): " + (endTime - startTime));
             System.out.println("Comparisons: " + tracker.getComparisons());
             System.out.println("Swaps: " + tracker.getSwaps());
             System.out.println("Array Accesses: " + tracker.getArrayAccesses());
 
-            // Создание директории и запись CSV
             File dir = new File("docs/performance-plots");
+            System.out.println("Checking directory: " + dir.getAbsolutePath());
             if (!dir.exists()) {
-                System.out.println("Creating directory: " + dir.getPath());
-                dir.mkdirs();
+                System.out.println("Creating directory: " + dir.getAbsolutePath());
+                if (dir.mkdirs()) {
+                    System.out.println("Directory created successfully");
+                } else {
+                    System.out.println("Failed to create directory");
+                }
+            } else {
+                System.out.println("Directory already exists");
             }
 
-            String csvFile = "docs/performance-plots/benchmark_" + n + "_" + type + ".csv";
-            System.out.println("Writing to: " + csvFile);
+            String csvFile = "docs/performance-plots/benchmark_" + algorithm + "_" + n + "_" + type + ".csv";
+            System.out.println("Attempting to write to: " + new File(csvFile).getAbsolutePath());
             try (FileWriter writer = new FileWriter(csvFile)) {
                 writer.write("n,time_ns,comparisons,swaps,array_accesses\n");
                 writer.write(n + "," + (endTime - startTime) + "," + tracker.getComparisons() + "," + tracker.getSwaps() + "," + tracker.getArrayAccesses() + "\n");
-                System.out.println("CSV written successfully");
+                System.out.println("CSV written successfully: " + csvFile);
             } catch (IOException e) {
-                System.err.println("Error writing CSV: " + e.getMessage());
+                System.err.println("Error writing CSV to " + csvFile + ": " + e.getMessage());
                 e.printStackTrace();
             }
         } catch (NumberFormatException e) {
-            System.err.println("Invalid input size: " + args[0]);
+            System.err.println("Invalid input size: " + args[1]);
         }
     }
 

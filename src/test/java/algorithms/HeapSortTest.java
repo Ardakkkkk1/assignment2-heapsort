@@ -58,15 +58,17 @@ class HeapSortTest {
         new HeapSort().sort(arr); // Should handle gracefully, no exception
     }
     @Test
-    void testAgainstJavaSort() {
-        int[] arr = new int[1000];
+    void testRandomLarge() {
         Random rand = new Random();
-        for (int i = 0; i < arr.length; i++) {
-            arr[i] = rand.nextInt();
+        for (int i = 0; i < 100; i++) {
+            int[] arr = new int[100];
+            for (int j = 0; j < 100; j++) {
+                arr[j] = rand.nextInt();
+            }
+            int[] expected = arr.clone();
+            Arrays.sort(expected);
+            new HeapSort().sort(arr);
+            assertArrayEquals(expected, arr);
         }
-        int[] expected = arr.clone();
-        Arrays.sort(expected);
-        new HeapSort().sort(arr);
-        assertArrayEquals(expected, arr);
     }
 }
